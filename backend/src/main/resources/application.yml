@@ -43,8 +43,8 @@ harness:
   dispatch-interval-ms: 2000
   # 密钥库目录（GitLab token / DB 密码等明文，权限 600）
   keystore-dir: D:/harness-keystore
-  # 平台对外地址，用于拼接内置 MySQL MCP 的 SSE 端点
-  public-base-url: http://localhost:8080
+  # 平台对外地址，用于拼接内置 MCP 的 SSE 端点（必须与实际 server.port 一致）
+  public-base-url: ${HARNESS_PUBLIC_BASE_URL:http://localhost:1989}
   # GitLab 实例地址：个人中心保存 GitLab 账号时用它做连通性检测
   gitlab-base-url: ${HARNESS_GITLAB_BASE_URL:http://172.16.10.175}
   # 项目文档目录（文档即上下文）：统一由系统约定，项目无需录入
@@ -75,6 +75,33 @@ harness:
     window-minutes: 1440
     # 是否要求代码自上次任务后没有变化（false=只按相似度+时间复用，结果会标注未校验）
     require-code-unchanged: true
+  # 历史经验召回（Phase 1）：词法混合召回 + 强/弱两档注入
+  recall:
+    # 强命中阈值：达到后注入【可复用历史结论】
+    strong-threshold: 0.55
+    # 弱线索阈值：达到后注入【可能相关的历史线索】
+    weak-threshold: 0.25
+    # 最多注入几条强命中结论
+    max-strong: 2
+    # 最多注入几条弱线索
+    max-weak: 3
+    # 单条强命中结论注入的最大字数
+    summary-max-chars: 1300
+    # 项目还没有经验卡时，是否用最近已完成任务自动回填经验卡
+    backfill: true
+  # 项目地图注入（顶层目录 + 文档索引摘要 + 实体别名）
+  map:
+    max-chars: 1600
+  # Agent 循环控制：工具预算 + 重复/停滞检测 + 触顶收敛输出
+  loop:
+    enabled: ${HARNESS_LOOP_ENABLED:true}
+    max-turns: 14
+    max-tool-calls: 40
+    max-search-calls: 12
+    max-read-calls: 20
+    soft-ratio: 0.7
+    repeat-limit: 2
+    stall-turns: 3
   executor:
     # 执行模式：orca(Orca 编排，默认) / stub(桩，离线自测) / cli(本机Agent CLI) / http(远端服务)
     mode: ${HARNESS_EXECUTOR_MODE:orca}

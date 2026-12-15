@@ -1,23 +1,37 @@
 package com.xharness.mcp;
 
+import com.xharness.config.HarnessProperties;
+import com.xharness.entity.AiTask;
 import com.xharness.entity.McpSqlAudit;
+import com.xharness.entity.Memory;
 import com.xharness.entity.Project;
+import com.xharness.mapper.AiTaskMapper;
 import com.xharness.mapper.McpSqlAuditMapper;
 import com.xharness.mapper.ProjectMapper;
+import com.xharness.service.GitWorkspaceService;
 import com.xharness.service.KeystoreService;
+import com.xharness.service.MemoryService;
+import com.xharness.service.ProjectMapService;
 import com.xharness.service.QuestionService;
+import com.xharness.service.RecallService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 /**
- * 内置 MySQL MCP Server 的协议处理与 SQL 执行。
- * 按 projectId 隔离取对应业务库配置，支持读写，全程审计。
+ * 内置 MCP Server 的协议处理：
+ * - 平台只读工具：search_memory / search_docs / repo_map / get_schema / ask_user（任何项目都可用）
+ * - 业务库工具：query / execute / list_tables（需项目开启 DB MCP，按 projectId 隔离，全程审计）
  */
 @Slf4j
 @Service
@@ -28,12 +42,21 @@ public class McpServerService {
     private final KeystoreService keystoreService;
     private final McpSqlAuditMapper auditMapper;
     private final QuestionService questionService;
+    private final RecallService recallService;
+    private final MemoryService memoryService;
+    private final ProjectMapService projectMapService;
+    private final AiTaskMapper taskMapper;
+    private final HarnessProperties props;
 
     /** 返回 MCP tools/list 的工具定义 */
     public List<Map<String, Object>> tools(Long projectId) {
         List<Map<String, Object>> tools = new ArrayList<>();
-        // 平台交互能力：与业务库开关无关，任何项目都可向用户提问
+        // 平台交互与只读检索能力：与业务库开关无关
         tools.add(askUserTool());
+        tools.add(searchMemoryTool());
+        tools.add(searchDocsTool());
+        tools.add(repoMapTool());
+        tools.add(getSchemaTool());
         Project p = projectMapper.selectById(projectId);
         if (p == null || p.getDbMcpEnabled() == null || p.getDbMcpEnabled() != 1) {
             return tools;
@@ -44,6 +67,35 @@ public class McpServerService {
                 Map.of("sql", Map.of("type", "string", "description", "要执行的写 SQL"))));
         tools.add(tool("list_tables", "列出当前业务库的所有表", Map.of()));
         return tools;
+    }
+
+    private Map<String, Object> searchMemoryTool() {
+        return tool("search_memory",
+                "检索本项目历史任务结论与项目共识记忆（强/弱命中）。相似问题或追问业务规则/表关系前先查这个，"
+                        + "命中可直接复用结论，不要重新全库检索。",
+                Map.of("query", Map.of("type", "string", "description", "要查的问题或关键词（可含表名、中文业务名）")),
+                List.of("query"));
+    }
+
+    private Map<String, Object> searchDocsTool() {
+        return tool("search_docs",
+                "在项目文档目录（以项目契约为准，未指明时为项目文档目录）中检索文档内容，返回 文件:行号: 命中片段。"
+                        + "查业务规则、表关系、设计约定优先用它，而不是 Grep 全仓。",
+                Map.of("query", Map.of("type", "string", "description", "要在文档里检索的关键词")),
+                List.of("query"));
+    }
+
+    private Map<String, Object> repoMapTool() {
+        return tool("repo_map",
+                "返回项目地图：顶层目录、文档索引摘要、中文业务名到表/类的别名映射。不确定代码在哪时先看地图再定位。",
+                Map.of(), List.of());
+    }
+
+    private Map<String, Object> getSchemaTool() {
+        return tool("get_schema",
+                "查看业务表结构（字段、类型、主键、注释）。优先于自己拼 information_schema 查询。",
+                Map.of("table", Map.of("type", "string", "description", "表名（字母数字下划线）")),
+                List.of("table"));
     }
 
     /** ask_user：Agent 不确定时让用户选择方案 */
@@ -67,13 +119,17 @@ public class McpServerService {
     }
 
     private Map<String, Object> tool(String name, String desc, Map<String, Object> props) {
+        return tool(name, desc, props, props.containsKey("sql") ? List.of("sql") : List.of());
+    }
+
+    private Map<String, Object> tool(String name, String desc, Map<String, Object> props, List<String> required) {
         Map<String, Object> t = new LinkedHashMap<>();
         t.put("name", name);
         t.put("description", desc);
         t.put("inputSchema", Map.of(
                 "type", "object",
                 "properties", props,
-                "required", props.containsKey("sql") ? List.of("sql") : List.of()));
+                "required", required));
         return t;
     }
 
@@ -84,6 +140,19 @@ public class McpServerService {
         }
         Project p = projectMapper.selectById(projectId);
         if (p == null) throw new IllegalArgumentException("项目不存在");
+        // 平台只读检索工具：不依赖业务库连接
+        switch (name) {
+            case "search_memory":
+                return searchMemory(p, taskId, actorId, args);
+            case "search_docs":
+                return searchDocs(p, taskId, args);
+            case "repo_map":
+                return repoMap(p, taskId);
+            case "get_schema":
+                return getSchema(p, taskId, actorId, args);
+            default:
+                break;
+        }
         if (p.getDbMcpEnabled() == null || p.getDbMcpEnabled() != 1) {
             throw new IllegalArgumentException("该项目未启用 MySQL MCP");
         }
@@ -93,6 +162,132 @@ public class McpServerService {
             case "list_tables" -> listTables(p, taskId, actorId);
             default -> throw new IllegalArgumentException("未知工具: " + name);
         };
+    }
+
+    // ==================== 平台只读检索工具 ====================
+
+    /** 检索历史经验卡 + 项目共识记忆；命中直接可复用，避免重新全库检索 */
+    private String searchMemory(Project p, Long taskId, Long actorId, Map<String, Object> args) {
+        String query = str(args.get("query"));
+        if (!StringUtils.hasText(query)) return "query 不能为空";
+        StringBuilder sb = new StringBuilder();
+        try {
+            RecallService.RecallResult rr = recallService.recall(p.getId(), null, query, taskId);
+            if (!rr.isEmpty()) {
+                sb.append(recallService.buildPromptHint(rr));
+            } else {
+                sb.append("未命中历史经验。").append(rr.diagnostic());
+            }
+        } catch (Exception e) {
+            sb.append("经验检索失败: ").append(e.getMessage());
+        }
+        try {
+            List<Memory> memories = memoryService.recallForTask(p.getId(), actorId, query, 3);
+            if (memories != null && !memories.isEmpty()) {
+                StringBuilder memText = new StringBuilder();
+                for (Memory m : memories) {
+                    if (!StringUtils.hasText(m.getContent())) continue;
+                    memText.append("\n- ").append(m.getTitle()).append("：").append(clip(m.getContent(), 300));
+                    if (StringUtils.hasText(m.getRefDoc())) memText.append("（详见 ").append(m.getRefDoc()).append("）");
+                }
+                if (memText.length() > 0) sb.append("\n\n【项目共识记忆】").append(memText);
+            }
+        } catch (Exception e) {
+            log.debug("共识记忆检索失败（忽略）: {}", e.getMessage());
+        }
+        return sb.length() == 0 ? "未找到相关历史经验或记忆" : sb.toString();
+    }
+
+    /** 在项目文档目录检索关键词，返回 文件:行号: 片段（最多 20 条） */
+    private String searchDocs(Project p, Long taskId, Map<String, Object> args) {
+        String query = str(args.get("query"));
+        if (!StringUtils.hasText(query)) return "query 不能为空";
+        Path root = taskRoot(p, taskId);
+        if (root == null) return "无法定位项目工作目录（worktree 不存在）";
+        String docPath = projectMapService.resolveDocPath(p, root.toString());
+        Path dir = root.resolve(docPath);
+        if (!Files.isDirectory(dir)) return "文档目录不存在: " + docPath;
+        String needle = query.toLowerCase();
+        List<String> out = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(dir, 3)) {
+            List<Path> files = walk.filter(Files::isRegularFile).sorted().toList();
+            for (Path f : files) {
+                if (out.size() >= 20) break;
+                try {
+                    if (Files.size(f) > 2_000_000) continue;
+                    String rel = root.relativize(f).toString().replace('\\', '/');
+                    boolean nameHit = rel.toLowerCase().contains(needle);
+                    List<String> lines = Files.readAllLines(f, StandardCharsets.UTF_8);
+                    for (int i = 0; i < lines.size() && out.size() < 20; i++) {
+                        String line = lines.get(i);
+                        if (line.toLowerCase().contains(needle) || (nameHit && i == 0)) {
+                            out.add(rel + ":" + (i + 1) + ": " + clip(line.trim(), 160));
+                            break;
+                        }
+                    }
+                } catch (Exception ignore) {
+                    // 单个文件读失败不影响其他文件
+                }
+            }
+        } catch (Exception e) {
+            return "文档检索失败: " + e.getMessage();
+        }
+        return out.isEmpty()
+                ? "文档目录 " + docPath + " 下没有匹配「" + query + "」的内容（可换关键词，或看文档索引确认文件名）"
+                : String.join("\n", out);
+    }
+
+    /** 项目地图：顶层目录 + 文档索引摘要 + 实体别名 */
+    private String repoMap(Project p, Long taskId) {
+        Path root = taskRoot(p, taskId);
+        if (root == null) return "无法定位项目工作目录（worktree 不存在）";
+        String map = projectMapService.build(p, root.toString());
+        return StringUtils.hasText(map) ? map : "项目地图为空（目录不可读）";
+    }
+
+    /** 表结构：优先查业务库 information_schema；未启用 DB MCP 时给出替代建议 */
+    private String getSchema(Project p, Long taskId, Long actorId, Map<String, Object> args) {
+        String table = str(args.get("table")).trim();
+        if (!table.matches("[A-Za-z0-9_]+")) return "table 参数只能是表名（字母、数字、下划线）";
+        if (p.getDbMcpEnabled() == null || p.getDbMcpEnabled() != 1) {
+            return "项目未启用 MySQL MCP，无法读取表结构；请查看实体类 @TableName(\"" + table
+                    + "\") 或使用 search_docs 查文档。";
+        }
+        String sql = "SELECT column_name, column_type, column_key, column_comment FROM information_schema.columns"
+                + " WHERE table_schema = DATABASE() AND table_name = '" + table + "' ORDER BY ordinal_position";
+        return query(p, taskId, actorId, sql);
+    }
+
+    /** 定位任务工作目录：优先 task 的 worktree，其次项目 repo 目录 */
+    private Path taskRoot(Project p, Long taskId) {
+        try {
+            if (taskId != null) {
+                AiTask t = taskMapper.selectById(taskId);
+                if (t != null && StringUtils.hasText(t.getWorktreePath())) {
+                    Path w = Paths.get(t.getWorktreePath());
+                    if (Files.isDirectory(w)) return w;
+                }
+            }
+        } catch (Exception e) {
+            log.debug("读取任务 worktree 失败: {}", e.getMessage());
+        }
+        try {
+            Path repo = Paths.get(GitWorkspaceService.workDirOf(props.getWorkspaceRoot(), p.getName())).resolve("repo");
+            if (Files.isDirectory(repo)) return repo;
+        } catch (Exception e) {
+            log.debug("定位项目 repo 失败: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    private String str(Object o) {
+        return o == null ? "" : String.valueOf(o);
+    }
+
+    private String clip(String s, int max) {
+        if (s == null) return "";
+        String t = s.replaceAll("\\s+", " ").trim();
+        return t.length() <= max ? t : t.substring(0, max) + "…";
     }
 
     /** 向用户提问并挂起；用户作答/超时后返回给模型的文本 */

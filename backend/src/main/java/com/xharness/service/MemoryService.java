@@ -131,7 +131,9 @@ public class MemoryService {
 
         String t = StringUtils.hasText(title) ? title.trim() : "任务 #" + taskId + " 结论";
         if (t.length() > 120) t = t.substring(0, 120);
-        String c = content.replaceAll("\\s+", " ").trim();
+        String c = TaskService.sanitizeForDisplay(content);
+        if (!StringUtils.hasText(c)) return;
+        c = c.replaceAll("\\s+", " ").trim();
         // 保留更完整的结论（表关系、字段、join 路径等），供后续相近问题直接复用
         if (c.length() > 1800) c = c.substring(0, 1800) + "…";
         // 自动提取结论里的英文标识符（表名/类名）作为标签，提升召回命中率
@@ -418,7 +420,7 @@ public class MemoryService {
             row.put("memoryType", m.getMemoryType());
             row.put("projectId", m.getProjectId());
             row.put("title", m.getTitle());
-            row.put("content", m.getContent());
+            row.put("content", TaskService.sanitizeForDisplay(m.getContent()));
             row.put("refDoc", m.getRefDoc());
             row.put("tags", m.getTags());
             row.put("sourceType", m.getSourceType());
@@ -450,8 +452,16 @@ public class MemoryService {
                 .sorted(Comparator.comparingInt((Memory m) -> score(m, terms)).reversed())
                 .limit(topK)
                 .toList();
-        bumpRecall(selected.stream().map(Memory::getId).toList());
-        return selected;
+        // 历史记忆里可能残留 MCP 桥接日志/令牌，注入提示词前统一清洗；清洗后为空的丢弃
+        List<Memory> cleaned = new ArrayList<>();
+        for (Memory m : selected) {
+            String clean = TaskService.sanitizeForDisplay(m.getContent());
+            if (!StringUtils.hasText(clean)) continue;
+            m.setContent(clean);
+            cleaned.add(m);
+        }
+        bumpRecall(cleaned.stream().map(Memory::getId).toList());
+        return cleaned;
     }
 
     /** 召回计数：用于识别冷门记忆，失败不影响主流程 */

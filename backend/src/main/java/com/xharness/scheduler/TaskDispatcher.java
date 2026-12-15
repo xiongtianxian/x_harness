@@ -86,6 +86,7 @@ public class TaskDispatcher {
     private final MemoryService memoryService;
     private final MemoryConfigService memoryConfigService;
     private final TaskMemoryService taskMemoryService;
+    private final com.xharness.service.RecallService recallService;
     private final ContractService contractService;
     private final NotificationService notificationService;
     private final JwtUtil jwtUtil;
@@ -303,19 +304,27 @@ public class TaskDispatcher {
                 attach.append("图片可直接用 Read 工具查看；文档类附件请先阅读再动手。\n");
                 basePrompt += attach;
             }
-            // 同项目里执行过高度相似的任务：把上次结论与改动文件注入，避免重复全量探索
+            // 统一经验召回：强命中给完整历史结论，弱命中只给线索；诊断信息写进执行日志便于调参
+            int strongCnt = 0;
+            int weakCnt = 0;
             try {
-                String historyHint = taskMemoryService.similarHistoryHint(
+                com.xharness.service.RecallService.RecallResult rr = recallService.recall(
                         project.getId(), session.getId(), task.getPrompt(), task.getId());
-                if (!historyHint.isEmpty()) {
-                    basePrompt += historyHint;
-                    sseService.pushLog(task.getId(), "INFO", "命中历史同类任务结论，已注入提示词（可复用上次分析，减少重复探索）");
+                sseService.pushLog(task.getId(), "DEBUG", rr.diagnostic());
+                String hint = recallService.buildPromptHint(rr);
+                strongCnt = rr.strong().size();
+                weakCnt = rr.weak().size();
+                if (!hint.isEmpty()) {
+                    basePrompt += hint;
+                    sseService.pushLog(task.getId(), "INFO", "历史经验召回：强命中 " + strongCnt + " 条，弱线索 "
+                            + weakCnt + " 条，已注入提示词（可直接复用历史结论，减少重复探索）");
                 }
             } catch (Exception e) {
-                log.debug("历史同类任务召回失败（忽略）: {}", e.getMessage());
+                log.debug("历史经验召回失败（忽略）: {}", e.getMessage());
             }
             remember(task.getId(), task.getAssignerId(), project.getId(),
-                    "任务开始：" + clamp(task.getPrompt(), 300) + "；召回记忆 " + recalled.size() + " 条");
+                    "任务开始：" + clamp(task.getPrompt(), 300) + "；召回记忆 " + recalled.size()
+                            + " 条，经验强命中 " + strongCnt + " 条/弱线索 " + weakCnt + " 条");
             List<String> outputs = new ArrayList<>();
             String prior = null;
 
@@ -465,7 +474,14 @@ public class TaskDispatcher {
             }
 
             // 全部阶段结束，统一提交一次分支改动 + 统计本次沉淀的文档
-            gitWorkspace.commitAndPush(session, "task #" + task.getId() + ": " + task.getPrompt(), actorId);
+            // 若本轮因循环控制提前收敛（可能停在半截改动上），不自动提交/推送，避免把不完整改动合入分支
+            boolean loopLimited = outputs.stream().anyMatch(o -> o != null && o.contains("触发了循环控制上限"));
+            if (loopLimited) {
+                sseService.pushLog(task.getId(), "WARN",
+                        "本次执行因循环控制提前收敛，工作区改动未自动提交；请核对后再决定是否继续");
+            } else {
+                gitWorkspace.commitAndPush(session, "task #" + task.getId() + ": " + task.getPrompt(), actorId);
+            }
             // 记录任务结束时的 HEAD：下次相同问题靠它判断「代码是否真有变化」
             //（任务自己也可能提交文档，只看开始前 HEAD 会永远判定为“变了”，导致复用失效）
             String headAfter = gitWorkspace.headSha(worktree);
@@ -494,6 +510,8 @@ public class TaskDispatcher {
             } catch (Exception e) {
                 log.debug("自动沉淀任务记忆失败（忽略）: {}", e.getMessage());
             }
+            // 同时沉淀经验卡（问题+结论摘要+实体+证据），供后续相似问题强/弱召回
+            recallService.capture(project.getId(), session.getId(), task.getId(), task.getPrompt(), resultText);
 
             finish(task, "DONE", resultRef, null, resultText);
         } catch (InterruptedException e) {

@@ -107,4 +107,52 @@ public class HarnessProperties {
     private Skills skills = new Skills();
     /** 相同问题复用策略 */
     private Reuse reuse = new Reuse();
+    /** 历史经验召回策略（Phase 1 词法混合召回） */
+    private Recall recall = new Recall();
+    /** 项目地图注入策略（Phase 2） */
+    private MapConfig map = new MapConfig();
+    /** Agent 循环控制（Phase 3）：工具预算 + 重复/停滞检测 + 触顶收敛 */
+    private Loop loop = new Loop();
+
+    @Data
+    public static class Loop {
+        /** 是否启用循环控制 */
+        private boolean enabled = true;
+        /** 模型推理回合上限 */
+        private int maxTurns = 14;
+        /** 工具调用总数上限 */
+        private int maxToolCalls = 40;
+        /** 搜索类调用上限（Grep/Glob 等） */
+        private int maxSearchCalls = 12;
+        /** 读取类调用上限（Read/LS 等） */
+        private int maxReadCalls = 20;
+        /** 软提醒阈值比例：用量达到上限该比例时提示收敛 */
+        private double softRatio = 0.7;
+        /** 同一工具+参数重复第几次时告警 */
+        private int repeatLimit = 2;
+        /** 连续多少次重复/无新信息调用判定停滞并收敛 */
+        private int stallTurns = 3;
+    }
+
+    @Data
+    public static class MapConfig {
+        /** 注入提示词的项目地图最大字符数 */
+        private int maxChars = 1600;
+    }
+
+    @Data
+    public static class Recall {
+        /** 强命中阈值：达到后注入【可复用历史结论】（完整摘要+证据） */
+        private double strongThreshold = 0.55;
+        /** 弱线索阈值：达到后注入【可能相关的历史线索】（只给标题+一句话） */
+        private double weakThreshold = 0.25;
+        /** 最多注入几条强命中结论 */
+        private int maxStrong = 2;
+        /** 最多注入几条弱线索 */
+        private int maxWeak = 3;
+        /** 单条强命中结论注入的最大字数 */
+        private int summaryMaxChars = 1300;
+        /** 项目没有经验卡时，是否用最近 DONE 任务自动回填 */
+        private boolean backfill = true;
+    }
 }

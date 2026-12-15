@@ -33,6 +33,7 @@ public class TaskService {
     private final SessionTeamService teamService;
     private final AccessService access;
     private final FileService fileService;
+    private final ProjectMapService projectMapService;
 
     public List<AiTask> listBySession(Long sessionId) {
         List<AiTask> list = taskMapper.selectList(new LambdaQueryWrapper<AiTask>()
@@ -69,8 +70,8 @@ public class TaskService {
         }
     }
 
-    /** 清洗展示文本：去掉 MCP 桥接日志、node 堆栈、令牌等基础设施噪声 */
-    private String sanitizeForDisplay(String s) {
+    /** 清洗展示文本：去掉 MCP 桥接日志、node 栈、令牌等基础设施噪声（经验卡/记忆沉淀前同样使用） */
+    public static String sanitizeForDisplay(String s) {
         if (s == null || s.isEmpty()) return s;
         StringBuilder sb = new StringBuilder();
         for (String line : s.split("\n")) {
@@ -243,7 +244,7 @@ public class TaskService {
 
     /** 组装 prompt：文档清单取自当前 worktree 实际文件，保证与执行时代码一致（文档即上下文） */
     public String buildPrompt(Project project, String userPrompt, String worktree, List<Memory> memories, String contract) {
-        String docPath = docPathOf(project);
+        String docPath = projectMapService.resolveDocPath(project, worktree);
         StringBuilder sb = new StringBuilder();
         sb.append("当前项目: ").append(project.getName()).append("\n");
         sb.append("项目文档目录: ").append(docPath).append("\n");
@@ -266,20 +267,28 @@ public class TaskService {
                 .append("，并同步更新 ").append(docPath).append("INDEX.md")
                 .append("（项目上下文入口：列出已有文档路径 + 一句话摘要），供后续任务和其他人复用。\n");
 
-        // 检索策略：避免每次从 Controller 逐层反推、反复连库查结构（参考高效链路的最佳实践）
+        // 项目地图：顶层目录 + 文档索引摘要 + 实体别名，先给模型一张低成本索引，避免盲扫全仓
+        String map = projectMapService.build(project, worktree);
+        if (map != null && !map.isBlank()) sb.append(map);
+
+        // 检索策略：先地图/经验/文档，再索引式检索代码（工具即策略）
         sb.append("\n【检索策略（必须遵守）】\n")
-                .append("1. 先文档后代码：文档位置以项目契约中的约定为准，契约未指明时用项目文档目录 ")
-                .append(docPath).append("；先找到文档索引（如 INDEX.md），再读命中的领域/模块文档。")
+                .append("1. 先地图/经验/文档，后代码：先看上面的【项目地图】确定模块；历史结论用 MCP 工具 search_memory 查，")
+                .append("文档用 search_docs 查（位置以项目契约中的约定为准，契约未指明时用 ").append(docPath).append("），")
+                .append("模块职责用 repo_map，表结构用 get_schema 或实体类 @TableName。")
                 .append("文档已写明的表关系、取数口径、模板 SQL 直接复用，不要从 Controller 逐层反推。\n")
-                .append("2. 索引式检索：用 Grep 精确符号定位，并尽量带 path/include 限定到模块或目录（如 docs/、src/main/java/…），")
-                .append("不要从仓库根目录全量扫；Read 只读命中区间（offset/limit），不要整文件通读大文件。")
+                .append("2. 索引式检索：Grep 必须带 path/include 限定到模块或目录，不要从仓库根目录全量扫；")
+                .append("Read 只读命中区间（offset/limit），不要整文件通读大文件。")
                 .append("若工具返回「搜索不完整：已达扫描/结果预算」之类提示，说明范围太宽——改用更窄的 path/include 再搜一次，")
                 .append("不要原样重试，也不要据此断定「没有匹配」。\n")
-                .append("3. 表结构优先看实体类与文档：@TableName + 字段列表就是最便宜的 schema；")
-                .append("文档与实体都缺失时才连库查元数据，且一次查清，不要反复查。\n")
+                .append("3. 表结构优先看文档与实体类：@TableName + 字段列表就是最便宜的 schema；")
+                .append("文档与实体都缺失时才用 get_schema / query 连库查元数据，且一次查清，不要反复查。\n")
                 .append("4. 并行检索：互不依赖的读取/搜索放在同一轮并行执行，减少串行轮次。\n")
-                .append("5. 复问增量：若【可复用历史结论】已覆盖本次问题，直接据其回答并注明依据，不要重新检索已查看过的文件与表；只补结论缺失的证据。\n")
-                .append("6. 以上策略与角色设定冲突时，以本策略为准。\n");
+                .append("5. 复问增量：若【可复用历史结论】或 search_memory 已覆盖本次问题，直接据此回答并注明依据，")
+                .append("不要重新检索已查看过的文件与表；只补结论缺失的证据。\n")
+                .append("6. 工具预算：工具调用/搜索/读取均有上限，同一查询不要重复执行；收到收敛提示时立即停止扩大检索，")
+                .append("基于已确认证据给出结论，并把未确认事项列成「待确认」。\n")
+                .append("7. 以上策略与角色设定冲突时，以本策略为准。\n");
 
         // 记忆只是即时召回线索，不替代文档；冲突时以契约为准
         if (memories != null && !memories.isEmpty()) {

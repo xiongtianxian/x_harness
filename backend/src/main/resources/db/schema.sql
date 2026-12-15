@@ -397,6 +397,37 @@ CREATE TABLE IF NOT EXISTS mcp_sql_audit (
   KEY idx_audit_task (task_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='MCP SQL 审计日志表';
 
+-- 任务经验卡（机器沉淀的问答结论+实体+证据，统一召回）
+CREATE TABLE IF NOT EXISTS project_experience (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  project_id BIGINT NOT NULL,
+  session_id BIGINT NULL,
+  source_task_id BIGINT NULL,
+  kind VARCHAR(16) NOT NULL DEFAULT 'ANSWER' COMMENT 'ANSWER/RULE/PITFALL',
+  question TEXT NOT NULL COMMENT '原始问题',
+  entities VARCHAR(1000) COMMENT '涉及实体（表名/类名，逗号分隔）',
+  summary TEXT NOT NULL COMMENT '结论摘要',
+  evidence TEXT COMMENT '已查看文件/搜索词等证据线索',
+  status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE/STALE',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_pe_project (project_id),
+  KEY idx_pe_session (session_id),
+  KEY idx_pe_task (source_task_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='任务经验卡';
+
+-- 项目实体别名表（中文业务名 -> 表名/类名）
+CREATE TABLE IF NOT EXISTS project_entity (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  project_id BIGINT NOT NULL,
+  alias VARCHAR(128) NOT NULL COMMENT '中文业务名/问题片段',
+  target VARCHAR(1000) NOT NULL COMMENT '对应实体（表名/类名，逗号分隔）',
+  source VARCHAR(16) NOT NULL DEFAULT 'EXPERIENCE' COMMENT 'EXPERIENCE/CODE/DOC',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_entity_project_alias (project_id, alias)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目实体别名表';
+
 -- 初始模型（内置）
 INSERT INTO model (id, name, provider, model_key, api_base, builtin, status) VALUES
 (1, 'DeepSeek-V4-Pro', 'DeepSeek', 'deepseek/deepseek-v4-pro', 'https://api.deepseek.com', 1, 1),

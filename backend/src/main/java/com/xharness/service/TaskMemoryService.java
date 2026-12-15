@@ -4,10 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xharness.common.BizException;
 import com.xharness.config.HarnessProperties;
 import com.xharness.entity.AiTask;
-import com.xharness.entity.TaskLog;
 import com.xharness.entity.TaskMemory;
 import com.xharness.mapper.AiTaskMapper;
-import com.xharness.mapper.TaskLogMapper;
 import com.xharness.mapper.TaskMemoryMapper;
 import com.xharness.security.AccessService;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -30,7 +27,6 @@ public class TaskMemoryService {
 
     private final TaskMemoryMapper taskMemoryMapper;
     private final AiTaskMapper taskMapper;
-    private final TaskLogMapper taskLogMapper;
     private final AccessService access;
     private final HarnessProperties props;
     private final MemoryConfigService configService;
@@ -95,97 +91,6 @@ public class TaskMemoryService {
             }
         }
         return best != null && bestScore >= threshold ? best : null;
-    }
-
-    /**
-     * 汇总可直接复用的历史上下文：同会话最近任务 + 项目内高相似任务。
-     * 相近问题的第二次提问，应能直接复用上次已确认的表关系、文件与结论，不必重跑链路。
-     */
-    public String similarHistoryHint(Long projectId, Long sessionId, String prompt, Long currentTaskId) {
-        if (projectId == null || !StringUtils.hasText(prompt)) return "";
-        List<AiTask> done = taskMapper.selectList(new LambdaQueryWrapper<AiTask>()
-                .eq(AiTask::getProjectId, projectId)
-                .eq(AiTask::getStatus, "DONE")
-                .ne(currentTaskId != null, AiTask::getId, currentTaskId)
-                .orderByDesc(AiTask::getId)
-                .last("limit 50"));
-
-        // 1) 同会话最近任务：对话连续性最强
-        List<AiTask> picked = new ArrayList<>();
-        if (sessionId != null) {
-            for (AiTask t : done) {
-                if (sessionId.equals(t.getSessionId()) && StringUtils.hasText(t.getResultText())) {
-                    picked.add(t);
-                    if (picked.size() >= 2) break;
-                }
-            }
-        }
-        // 2) 项目内高相似任务：覆盖跨会话追问
-        Set<String> base = bigrams(prompt);
-        AiTask best = null;
-        double bestScore = 0;
-        for (AiTask t : done) {
-            if (picked.contains(t)) continue;
-            if (!StringUtils.hasText(t.getPrompt()) || !StringUtils.hasText(t.getResultText())) continue;
-            double s = dice(base, bigrams(t.getPrompt()));
-            if (s > bestScore) {
-                bestScore = s;
-                best = t;
-            }
-        }
-        if (best != null && bestScore >= 0.45) picked.add(best);
-        if (picked.isEmpty()) return "";
-
-        StringBuilder sb = new StringBuilder("\n\n【可复用历史结论】以下结论来自本项目已完成的任务。"
-                + "若已覆盖本次问题，请直接据此回答并注明依据；不要重新检索这些任务已查看过的文件与表，只在结论缺失时补查：\n");
-        int budget = 3200;
-        for (AiTask t : picked) {
-            String digest = t.getResultText().replaceAll("\\s+", " ").trim();
-            if (digest.length() > 1300) digest = digest.substring(0, 1300) + "…";
-            if (budget - digest.length() < 200) break;
-            budget -= digest.length();
-            sb.append("\n- 任务 #").append(t.getId()).append("（").append(briefTitle(t)).append("）：\n  ")
-                    .append(digest).append("\n");
-            String evidence = evidenceOf(t.getId());
-            if (StringUtils.hasText(evidence)) sb.append("  已查看：").append(evidence).append("\n");
-        }
-        if (best != null && bestScore >= 0.45) {
-            sb.append("\n本次问题与任务 #").append(best.getId()).append(" 相似度约 ")
-                    .append(Math.round(bestScore * 100)).append("%。\n");
-        }
-        sb.append("若历史结论与当前代码不一致，以代码为准，并只补查不一致的部分。\n");
-        return sb.toString();
-    }
-
-    private String briefTitle(AiTask t) {
-        String s = StringUtils.hasText(t.getTitle()) ? t.getTitle() : t.getPrompt();
-        if (!StringUtils.hasText(s)) return "历史任务";
-        s = s.replaceAll("\\s+", " ").trim();
-        return s.length() > 40 ? s.substring(0, 40) + "…" : s;
-    }
-
-    /** 从执行日志里提取上次查看过的文件与符号（读取/搜索条目），让复问走增量补证 */
-    private String evidenceOf(Long taskId) {
-        try {
-            List<TaskLog> logs = taskLogMapper.selectList(new LambdaQueryWrapper<TaskLog>()
-                    .eq(TaskLog::getTaskId, taskId)
-                    .eq(TaskLog::getLevel, "DEBUG")
-                    .and(w -> w.likeRight(TaskLog::getContent, "读取 ")
-                            .or().likeRight(TaskLog::getContent, "搜索 "))
-                    .orderByAsc(TaskLog::getId)
-                    .last("limit 60"));
-            Set<String> items = new java.util.LinkedHashSet<>();
-            for (TaskLog l : logs) {
-                String c = l.getContent();
-                int i = c.indexOf(" | ");
-                if (i > 0) c = c.substring(0, i);
-                items.add(c.trim());
-                if (items.size() >= 15) break;
-            }
-            return String.join("；", items);
-        } catch (Exception e) {
-            return "";
-        }
     }
 
     /** 中英文统一按 2-gram 切分，用于任务描述相似度比较 */

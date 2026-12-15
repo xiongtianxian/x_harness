@@ -122,19 +122,31 @@ public class OrcaAgentExecutor implements AgentExecutor {
         StringBuilder body = new StringBuilder();
         StringBuilder raw = new StringBuilder();
         RunStats stats = new RunStats();
-        Thread reader = new Thread(() -> stream(process.getInputStream(), ctx, body, raw, stats),
+        LoopGuard guard = new LoopGuard(props.getLoop());
+        Thread reader = new Thread(() -> stream(process.getInputStream(), ctx, body, raw, stats, guard),
                 "orca-output-" + task.getId());
         reader.start();
 
         long timeoutSec = props.getExecutor().getTimeoutSec();
         long deadline = System.currentTimeMillis() + timeoutSec * 1000L;
-        int exitCode;
+        int exitCode = -1;
+        boolean limited = false;
+        String limitReason = null;
         try {
             while (true) {
                 if (ctx.isCancelled()) {
                     ctx.getLog().accept("WARN", "收到取消信号，终止 orca 进程");
                     process.destroyForcibly();
                     throw new InterruptedException("任务已取消");
+                }
+                if (guard.hardStop()) {
+                    // 循环控制触顶：终止子进程，用已产出的正文收敛收尾（不按失败处理）
+                    limitReason = guard.limitReason();
+                    limited = true;
+                    ctx.getLog().accept("WARN", "触发循环控制上限（" + limitReason + "），终止子进程并收敛输出");
+                    ctx.emitTrace("error", "已达执行循环上限（" + limitReason + "），本轮已收敛输出，未确认项可继续追问");
+                    process.destroyForcibly();
+                    break;
                 }
                 if (!process.isAlive()) {
                     exitCode = process.exitValue();
@@ -157,6 +169,21 @@ public class OrcaAgentExecutor implements AgentExecutor {
             }
         }
 
+        // 循环控制触顶：跳过「退出码非 0」报错分支，用已产出正文收尾并注明收敛原因
+        if (limited) {
+            try {
+                reader.join(1500);
+            } catch (InterruptedException ignored) {
+            }
+            if (stats.total > 0) ctx.getLog().accept("INFO", stats.summary());
+            ctx.getLog().accept("INFO", loopSummary(guard));
+            ctx.getLog().accept("WARN", "任务因循环控制收敛结束：" + limitReason);
+            String partial = stripAnsi(body.toString()).trim();
+            String note = "\n\n---\n⚠️ 本次执行触发了循环控制上限（" + limitReason
+                    + "），已基于现有信息收敛输出；未确认的事项请继续追问，或把任务拆小后重试。";
+            return (partial.isEmpty() ? "（模型尚未产出正文，已因循环控制提前收敛）" : partial) + note;
+        }
+
         if (exitCode != 0) {
             String tail = raw.length() > 1200 ? raw.substring(raw.length() - 1200) : raw.toString();
             throw new BizException("orca 退出码 " + exitCode + ": " + redact(tail).trim());
@@ -172,6 +199,9 @@ public class OrcaAgentExecutor implements AgentExecutor {
         // 过程摘要（持久化到执行日志，刷新后仍可回看做了什么）
         if (stats.total > 0) {
             ctx.getLog().accept("INFO", stats.summary());
+        }
+        if (guard.enabled()) {
+            ctx.getLog().accept("INFO", loopSummary(guard));
         }
         ctx.getLog().accept("SUCCESS", "Orca 执行完成");
         // 对话正文只要模型「说了什么」：工具调用轨迹（⏺ Read/Write/Bash…）已进执行日志，
@@ -289,7 +319,8 @@ public class OrcaAgentExecutor implements AgentExecutor {
                 // 只放行平台内置 MCP（URL 指向 /api/mcp/），第三方 MCP 仍走 Orca 自己的策略
                 String url = s.getUrl() == null ? "" : s.getUrl();
                 if (!url.contains("/api/mcp/") || s.getName() == null || s.getName().isBlank()) continue;
-                for (String tool : List.of("ask_user", "query", "execute", "list_tables")) {
+                for (String tool : List.of("ask_user", "query", "execute", "list_tables",
+                        "search_memory", "search_docs", "repo_map", "get_schema")) {
                     String name = "mcp__" + s.getName() + "__" + tool;
                     boolean exists = false;
                     for (JsonNode n : allow) {
@@ -343,7 +374,8 @@ public class OrcaAgentExecutor implements AgentExecutor {
      * 解析不了的行（旧版 orca 的纯文本、orcar 自身的错误提示）退回文本通道，
      * 保证换实现或版本回退时任务不会因为「格式不认识」直接失败。
      */
-    private void stream(InputStream is, ExecutionContext ctx, StringBuilder body, StringBuilder raw, RunStats stats) {
+    private void stream(InputStream is, ExecutionContext ctx, StringBuilder body, StringBuilder raw, RunStats stats,
+                        LoopGuard guard) {
         try (BufferedReader r = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
             String line;
             while ((line = r.readLine()) != null) {
@@ -355,7 +387,7 @@ public class OrcaAgentExecutor implements AgentExecutor {
                     continue;
                 }
                 raw.append(clean).append('\n');
-                if (clean.startsWith("{") && handleEvent(clean, ctx, body, stats)) continue;
+                if (clean.startsWith("{") && handleEvent(clean, ctx, body, stats, guard)) continue;
                 boolean toolTrace = isToolTrace(clean);
                 if (!toolTrace) body.append(clean).append('\n');
                 ctx.getLog().accept(toolTrace ? "DEBUG" : "INFO", clean);
@@ -368,7 +400,7 @@ public class OrcaAgentExecutor implements AgentExecutor {
     }
 
     /** 解析一条事件；返回 true 表示已消费 */
-    private boolean handleEvent(String json, ExecutionContext ctx, StringBuilder body, RunStats stats) {
+    private boolean handleEvent(String json, ExecutionContext ctx, StringBuilder body, RunStats stats, LoopGuard guard) {
         try {
             JsonNode n = objectMapper.readTree(json);
             String type = n.path("type").asText("");
@@ -417,6 +449,14 @@ public class OrcaAgentExecutor implements AgentExecutor {
                     return true;
                 }
                 default -> {
+                    // 循环控制：记录模型回合数（assistant 消息，按 message id 去重）
+                    if (isAssistantTurn(n)) {
+                        String turnKey = n.path("message").path("id").asText(n.path("id").asText(""));
+                        for (String msg : guard.onTurn(turnKey)) {
+                            ctx.getLog().accept("WARN", msg);
+                            ctx.emitTrace("error", msg);
+                        }
+                    }
                     // 思考过程单独一类，前端灰显、可折叠；同一条消息里可能同时带思考与工具调用
                     String think = extractThinking(n);
                     if (think != null && !think.isBlank()) {
@@ -427,6 +467,13 @@ public class OrcaAgentExecutor implements AgentExecutor {
                     ToolTrace tool = extractTool(n);
                     if (tool != null) {
                         stats.record(tool);
+                        // 循环控制：预算 + 重复/停滞检测（只统计调用事件，不含结果）
+                        if (!tool.isResult) {
+                            for (String msg : guard.onToolCall(tool.kind, tool.name, tool.detail)) {
+                                ctx.getLog().accept("WARN", msg);
+                                ctx.emitTrace("error", msg);
+                            }
+                        }
                         // 相同结果只展示一次（例如「搜索不完整：已达预算」会在多轮检索里重复出现）
                         if (stats.firstResult(tool)) {
                             ctx.getLog().accept("DEBUG", tool.title + (tool.detail.isEmpty()
@@ -446,6 +493,31 @@ public class OrcaAgentExecutor implements AgentExecutor {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** 是否是模型回合事件（assistant 消息，内容含 text 或 tool_use 才算一个回合） */
+    private boolean isAssistantTurn(JsonNode n) {
+        String type = n.path("type").asText("");
+        boolean assistant = type.contains("assistant")
+                || ("message".equals(type) && "assistant".equals(n.path("message").path("role").asText("")));
+        if (!assistant) return false;
+        JsonNode content = n.path("message").path("content");
+        if (content.isArray()) {
+            for (JsonNode it : content) {
+                String t = it.path("type").asText("");
+                if ("tool_use".equals(t) || "text".equals(t)) return true;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private String loopSummary(LoopGuard g) {
+        HarnessProperties.Loop c = props.getLoop();
+        return "循环控制: 回合 " + g.turns() + "/" + c.getMaxTurns()
+                + "，工具调用 " + g.total() + "/" + c.getMaxToolCalls()
+                + "，搜索 " + g.search() + "/" + c.getMaxSearchCalls()
+                + "，读取 " + g.read() + "/" + c.getMaxReadCalls();
     }
 
     /** 把非正文事件压成一行日志 */
