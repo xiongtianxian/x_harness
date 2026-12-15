@@ -1,0 +1,126 @@
+{
+  "_comment": "内置技能种子：来源均为 GitHub 公开仓库，SKILL.md 原文在 seed/skills/<key>/SKILL.md。key 同时是 ~/.orca/skills/<key> 的目录名。",
+  "skills": [
+    {
+      "key": "brainstorming",
+      "name": "需求发散与澄清",
+      "nameEn": "brainstorming",
+      "category": "需求",
+      "description": "任何创造性工作开始前，先发散候选方案、问清约束再收敛，避免闷头做出错误方向。",
+      "usageHint": "接到新需求、方案未定或存在多条实现路径时先启用：先列 2~3 种候选方案与取舍，再提出不超过 5 个关键澄清问题（每个都带默认假设），最后给出推荐方案与理由。",
+      "repo": "obra/superpowers",
+      "path": "skills/brainstorming",
+      "agents": ["需求分析师"]
+    },
+    {
+      "key": "writing-plans",
+      "name": "计划与任务拆解",
+      "nameEn": "writing-plans",
+      "category": "需求",
+      "description": "把需求/规格拆成可执行、可验证、有依赖顺序的任务清单，再动代码。",
+      "usageHint": "把需求转成任务清单时启用：按「目标—步骤—产出物—验收方式」拆解，标注依赖与可并行项，每个任务小到可以单独验收。",
+      "repo": "obra/superpowers",
+      "path": "skills/writing-plans",
+      "agents": ["需求分析师"]
+    },
+    {
+      "key": "test-driven-development",
+      "name": "测试驱动开发",
+      "nameEn": "test-driven-development",
+      "category": "研发",
+      "description": "先写失败测试再实现，保证每行代码都有验证依据。",
+      "usageHint": "实现新功能或修 bug 时启用：先写出会失败的测试用例，再写最小实现让其通过，最后重构；提交前所有测试必须真实跑过。",
+      "repo": "obra/superpowers",
+      "path": "skills/test-driven-development",
+      "agents": ["全栈研发工程师"]
+    },
+    {
+      "key": "systematic-debugging",
+      "name": "系统化排障",
+      "nameEn": "systematic-debugging",
+      "category": "研发",
+      "description": "遇到 bug、报错、行为不符预期时，按固定流程定位根因，而不是猜着改。",
+      "usageHint": "出现报错、测试失败或行为异常时启用：先复现并保留现场，再二分定位、验证假设、找根因，最后才改代码并补防回归测试。",
+      "repo": "obra/superpowers",
+      "path": "skills/systematic-debugging",
+      "agents": ["全栈研发工程师"]
+    },
+    {
+      "key": "frontend-design",
+      "name": "前端视觉设计",
+      "nameEn": "frontend-design",
+      "category": "研发",
+      "description": "做界面时给出有设计意图的排版、层级与配色，避免一眼模板感。",
+      "usageHint": "写页面、改 UI 时启用：先确定版式与信息层级，再定字号/间距/色彩体系，避免默认组件堆砌与千篇一律的卡片流。",
+      "repo": "anthropics/skills",
+      "path": "skills/frontend-design",
+      "agents": ["全栈研发工程师"]
+    },
+    {
+      "key": "executing-plans",
+      "name": "按计划分步执行",
+      "nameEn": "executing-plans",
+      "category": "研发",
+      "description": "拿到计划后逐个任务严格执行：每个任务先看到测试失败再让它通过，用账本记录进度，中途不停下确认。",
+      "usageHint": "计划已定、进入实施阶段时启用：按任务清单顺序执行，每个任务走「写失败测试→实现→测试转绿」，用简短账本记录已完成/待办/偏差；全部做完再统一自查，不要每完成一步就停下来问「要继续吗」。",
+      "repo": "obra/superpowers",
+      "path": "skills/executing-plans",
+      "agents": ["全栈研发工程师"]
+    },
+    {
+      "key": "using-git-worktrees",
+      "name": "隔离工作区作业",
+      "nameEn": "using-git-worktrees",
+      "category": "研发",
+      "description": "动手改代码前先确认自己在隔离的分支/工作区里，不污染主工作区，改坏了随时可丢。",
+      "usageHint": "开始一轮改动前启用：先检测当前是否已在独立 worktree/分支（注意排除 submodule 误判）；没有就先建隔离工作区再改；确认分支名后所有提交只落在自己的工作区里。",
+      "repo": "obra/superpowers",
+      "path": "skills/using-git-worktrees",
+      "agents": ["全栈研发工程师"]
+    },
+    {
+      "key": "receiving-code-review",
+      "name": "接收审查意见并整改",
+      "nameEn": "receiving-code-review",
+      "category": "研发",
+      "description": "收到评审意见后先核实再改：逐条确认是否成立，技术上有问题就带理由反驳，不表演式认同。",
+      "usageHint": "拿到审查/评审反馈后启用：先完整读完不复述客套，用自己的话确认理解，对照代码事实验证每条意见是否成立；成立的一条一条改并各自验证，不成立的说清技术理由；禁止无脑「你说得对，我全改」。",
+      "repo": "obra/superpowers",
+      "path": "skills/receiving-code-review",
+      "agents": ["全栈研发工程师"]
+    },
+    {
+      "key": "requesting-code-review",
+      "name": "代码评审方法",
+      "nameEn": "requesting-code-review",
+      "category": "审查",
+      "description": "按结构化方式评审改动：给足上下文、逐项核对、问题分级，避免走过场。",
+      "usageHint": "评审代码时启用：先说明改动意图与影响面，再逐文件核对正确性/边界/安全/可维护性，问题按阻断与建议分级，每条给出文件:行号与改法。",
+      "repo": "obra/superpowers",
+      "path": "skills/requesting-code-review",
+      "agents": ["代码审查员"]
+    },
+    {
+      "key": "verification-before-completion",
+      "name": "完成前验证",
+      "nameEn": "verification-before-completion",
+      "category": "通用",
+      "description": "在声称「做完了/修好了/通过了」之前，必须先跑验证命令并拿出输出证据。",
+      "usageHint": "准备下结论前启用：先跑构建/测试/启动服务等验证命令，把关键输出贴出来；没有证据就不要说「应该没问题」。",
+      "repo": "obra/superpowers",
+      "path": "skills/verification-before-completion",
+      "agents": ["代码审查员", "测试工程师"]
+    },
+    {
+      "key": "webapp-testing",
+      "name": "Web 应用自动化测试",
+      "nameEn": "webapp-testing",
+      "category": "测试",
+      "description": "用 Playwright 驱动真实浏览器验证前端功能：点路径、看控制台、截图留证。",
+      "usageHint": "验证页面功能时启用：启动服务后用 Playwright 打开页面，按用例点击关键路径，收集控制台错误与网络失败，并截图作为证据。",
+      "repo": "anthropics/skills",
+      "path": "skills/webapp-testing",
+      "agents": ["测试工程师"]
+    }
+  ]
+}

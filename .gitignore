@@ -1,0 +1,94 @@
+######################################################################
+# Build Tools
+
+.gradle
+/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+######################################################################
+# IDE
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### VS Code ###
+.vscode
+
+### NetBeans ###
+nbproject/private/
+build/*
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+######################################################################
+# Frontend (hivf-pro-ui/)
+
+# 依赖（覆盖前端根目录及所有子包）
+/hivf-pro-ui/node_modules/
+**/node_modules/
+package-lock.json
+
+# 自动生成的路由映射
+hivf-pro-ui/apps/**/src/router/menuViewMapping.js
+
+######################################################################
+# Others
+*.log
+*.xml.versionsBackup
+
+!*/build/*.java
+!*/build/*.html
+!*/build/*.xml
+
+# 构建/语法校验临时产物目录（不入库）
+.build-verify/
+.syntax-check-*/
+.syntax-*/
+
+# 运行时临时文件（推送缓存等）
+/temp/
+
+# 单元测试目录（不入库）
+**/__tests__/
+
+# WorkBuddy 本地记忆与元数据
+.workbuddy/
+.claude/
+.codebuddy/
+.qoder/
+# AI 助手工作目录（排查脚本/接口备份/编译日志，不入库）
+.zcode/
+
+# 双端设计 DNA 基准(本地维护,不入库;撤回记录见 31908af7f4)
+hivf-pro-ui/design-dna/
+
+# Local OS metadata and pnpm cache
+.DS_Store
+.pnpm-store/
+doc/多院区部署-单机房集中部署高可用方案.html
+doc/多院区部署-服务器配置与容灾方案.html
+doc/多院区部署-海量数据扩展方案.html
+doc/多院区部署-OceanBase高可用方案与服务器配置-定稿.html
+doc/多院区部署-OceanBase路线高可用方案.html
+doc/多院区服务器资源申请表-精简版.html
+doc/多院区服务器资源申请表.html
+doc/生殖医学中心信息化管理系统服务器部署详情_精简版.xlsx
+doc/hc-stat统计重构-产品方案.html
+doc/hc-stat统计重构-产品方案.pdf
+doc/.生殖医学中心信息化管理系统服务器部署详情_精简版.ref/build.py

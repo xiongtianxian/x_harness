@@ -1,0 +1,92 @@
+server:
+  port: 1989
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: x-harness
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/x_harness?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: Mysql8@2026
+  mvc:
+    async:
+      request-timeout: -1
+  servlet:
+    multipart:
+      # 聊天附件上传：单文件 20MB，整体请求 25MB
+      max-file-size: 20MB
+      max-request-size: 25MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+jwt:
+  secret: x-harness-secret-key-for-jwt-token-must-be-at-least-32-chars
+  expiration-ms: 86400000
+
+harness:
+  # 中心机工作区根目录，项目 clone 与个人分支 worktree 都放这里
+  workspace-root: D:/harness-workspaces
+  # 任务派单轮询间隔（毫秒）
+  dispatch-interval-ms: 2000
+  # 密钥库目录（GitLab token / DB 密码等明文，权限 600）
+  keystore-dir: D:/harness-keystore
+  # 平台对外地址，用于拼接内置 MySQL MCP 的 SSE 端点
+  public-base-url: http://localhost:8080
+  # GitLab 实例地址：个人中心保存 GitLab 账号时用它做连通性检测
+  gitlab-base-url: ${HARNESS_GITLAB_BASE_URL:http://172.16.10.175}
+  # 项目文档目录（文档即上下文）：统一由系统约定，项目无需录入
+  doc-dir: ${HARNESS_DOC_DIR:docs/}
+  # 任务临时记忆默认保留天数
+  task-memory-ttl-days: 30
+  # 聊天附件存储根目录（与工作区分离，执行任务时再复制进 worktree）
+  file-dir: ${HARNESS_FILE_DIR:D:/harness-files}
+  # 模型上下文窗口（token），用于上下文用量面板的占比估算
+  context-window-tokens: ${HARNESS_CONTEXT_WINDOW:128000}
+  # 执行中途提问：Agent 不确定时让用户选择方案
+  ask:
+    enabled: ${HARNESS_ASK_ENABLED:true}
+    # 单次等待用户作答上限（秒），超时后模型按最佳判断继续
+    timeout-sec: 1800
+  # 技能注入策略：只把与任务相关的技能说明放进提示词，其余仅列名称
+  skills:
+    # smart（按语义筛选，默认）/ index（全部仅列名）/ all（旧行为，全部带描述）
+    inject-mode: ${HARNESS_SKILLS_MODE:smart}
+    # smart 模式下最多注入几个相关技能的说明
+    top-k: 3
+  # 相同问题复用：高度相似且代码未变化时直接复用上次结论，不再调用模型
+  reuse:
+    enabled: ${HARNESS_REUSE_ENABLED:true}
+    # 任务描述相似度阈值（0~1）
+    similarity: 0.9
+    # 只复用最近多少分钟内完成的任务
+    window-minutes: 1440
+    # 是否要求代码自上次任务后没有变化（false=只按相似度+时间复用，结果会标注未校验）
+    require-code-unchanged: true
+  executor:
+    # 执行模式：orca(Orca 编排，默认) / stub(桩，离线自测) / cli(本机Agent CLI) / http(远端服务)
+    mode: ${HARNESS_EXECUTOR_MODE:orca}
+    timeout-sec: 3600
+    # cli 模式命令模板，占位符 {cli} {model} {prompt} {workdir} {mcp}
+    # 留空则用 {cli} + stdin 传 prompt；例: "{cli} -p {prompt} --model {model}"
+    cli-template: ""
+    # orca 模式：可执行文件路径（留空用 PATH 中的 orca）
+    orca-bin: C:/Users/36593/.local/bin/orca.exe
+    # orca launch -a 的底层 Code Agent：orca / codex / claude-code / qwen-code
+    orca-agent: orca
+    # http 模式：远端服务地址与端点
+    http-url: http://127.0.0.1:8000
+    http-path: /api/tasks/execute
+    http-token: ""

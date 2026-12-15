@@ -1,0 +1,240 @@
+/* =========================================================
+   全局设计规范（DESIGN.md 白色清爽版）
+   大面积白底 / 浅灰分区 / 低饱和商务蓝 / 表格优先 / 减少装饰
+   ========================================================= */
+
+:root {
+  /* 品牌与辅助色 */
+  --wms-primary: #2b74b9;
+  --wms-primary-hover: #3a83c6;
+  --wms-primary-active: #23619b;
+  --wms-primary-light: #eaf2fa;
+  --wms-accent: #c98a2b;
+  --wms-accent-light: #e8d9a8;
+
+  /* 中性色 */
+  --wms-bg: #f7f9fb;
+  --wms-surface: #ffffff;
+  --wms-text: #1d2129;
+  --wms-text-body: #30363d;
+  --wms-text-secondary: #6e7681;
+  --wms-text-disabled: #9aa0a6;
+  --wms-border: #e4e7ed;
+  --wms-divider: #eceff3;
+
+  /* 状态色 */
+  --wms-success: #52c41a;
+  --wms-warning: #faad14;
+  --wms-danger: #f5222d;
+  --wms-info: #1890ff;
+
+  /* 间距标尺：4 / 8 / 12 / 16 / 24 / 32 / 48 */
+  --wms-space-1: 4px;
+  --wms-space-2: 8px;
+  --wms-space-3: 12px;
+  --wms-space-4: 16px;
+  --wms-space-6: 24px;
+  --wms-space-8: 32px;
+  --wms-space-12: 48px;
+
+  /* 圆角分级：控件 4 / 卡片 6 / 弹窗 8 / 标签 3 */
+  --wms-radius-sm: 3px;
+  --wms-radius: 4px;
+  --wms-radius-card: 6px;
+  --wms-radius-dialog: 8px;
+
+  /* 阴影克制：卡片仅 1px 级阴影，弹窗略强 */
+  --wms-shadow-card: 0 1px 2px rgba(29, 33, 41, 0.04);
+  --wms-shadow-dialog: 0 8px 24px rgba(29, 33, 41, 0.08);
+
+  /* 字体 */
+  --wms-font: 'Inter', 'Noto Sans SC', 'Source Han Sans SC', -apple-system,
+  BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+
+  /* Element Plus 主题映射 */
+  --el-color-primary: #2b74b9;
+  --el-color-primary-light-3: #5a95cb;
+  --el-color-primary-light-5: #8bb4da;
+  --el-color-primary-light-7: #bcd3e9;
+  --el-color-primary-light-8: #d5e3f1;
+  --el-color-primary-light-9: #eaf2fa;
+  --el-color-primary-dark-2: #23619b;
+  --el-color-success: #52c41a;
+  --el-color-warning: #faad14;
+  --el-color-danger: #f5222d;
+  --el-color-error: #f5222d;
+  --el-color-info: #6e7681;
+  --el-text-color-primary: #1d2129;
+  --el-text-color-regular: #30363d;
+  --el-text-color-secondary: #6e7681;
+  --el-text-color-placeholder: #9aa0a6;
+  --el-text-color-disabled: #9aa0a6;
+  --el-border-color: #e4e7ed;
+  --el-border-color-light: #e4e7ed;
+  --el-border-color-lighter: #eceff3;
+  --el-fill-color-light: #f7f9fb;
+  --el-fill-color-lighter: #fafbfc;
+  --el-bg-color-page: #f7f9fb;
+  --el-border-radius-base: 4px;
+  --el-border-radius-small: 3px;
+  --el-font-family: var(--wms-font);
+  --el-font-size-base: 13px;
+  --el-font-size-small: 12px;
+}
+
+/* =========================================================
+   全局基础
+   ========================================================= */
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--wms-bg);
+  color: var(--wms-text-body);
+  font-family: var(--wms-font);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 极简滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d9dee5;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c6ccd5;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* =========================================================
+   Element Plus 轻量化覆盖
+   ========================================================= */
+
+/* 卡片：白底、细边、1px 阴影 */
+.el-card,
+.el-card.is-never-shadow {
+  border-color: var(--wms-border);
+  border-radius: var(--wms-radius-card);
+  box-shadow: var(--wms-shadow-card);
+}
+.el-card__header {
+  padding: var(--wms-space-3) var(--wms-space-4);
+  border-bottom: 1px solid var(--wms-divider);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--wms-text);
+}
+.el-card__body {
+  padding: var(--wms-space-4);
+}
+
+/* 表格：表头浅灰、分隔线淡化、悬停浅灰 */
+.el-table {
+  --el-table-header-bg-color: #fafbfc;
+  --el-table-header-text-color: var(--wms-text-secondary);
+  --el-table-text-color: var(--wms-text-body);
+  --el-table-border-color: var(--wms-divider);
+  --el-table-row-hover-bg-color: var(--wms-bg);
+  --el-table-tr-bg-color: var(--wms-surface);
+  font-size: 13px;
+}
+.el-table th.el-table__cell {
+  font-weight: 500;
+}
+.el-table th.el-table__cell > .cell {
+  font-size: 12px;
+  letter-spacing: 0.2px;
+}
+
+/* 按钮、标签 */
+.el-button {
+  font-weight: 400;
+}
+.el-tag {
+  border-radius: var(--wms-radius-sm);
+}
+
+/* 弹窗 / 抽屉 */
+.el-dialog {
+  border-radius: var(--wms-radius-dialog);
+  box-shadow: var(--wms-shadow-dialog);
+}
+.el-dialog__header {
+  margin-right: 0;
+  padding: var(--wms-space-3) var(--wms-space-6);
+  border-bottom: 1px solid var(--wms-divider);
+}
+.el-dialog__title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--wms-text);
+}
+.el-dialog__body {
+  padding: var(--wms-space-6);
+  color: var(--wms-text-body);
+}
+.el-dialog__footer {
+  padding: var(--wms-space-3) var(--wms-space-6);
+  border-top: 1px solid var(--wms-divider);
+}
+.el-drawer__header {
+  margin-bottom: 0;
+  padding: var(--wms-space-3) var(--wms-space-4);
+  border-bottom: 1px solid var(--wms-divider);
+  color: var(--wms-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* 菜单：浅色侧边栏，激活项浅蓝底 + 主色文字 */
+.el-menu {
+  border-right: none;
+  background: var(--wms-surface);
+}
+.el-menu-item {
+  height: 38px;
+  line-height: 38px;
+  margin: 2px var(--wms-space-2);
+  padding-left: var(--wms-space-4) !important;
+  border-radius: var(--wms-radius);
+  font-size: 13px;
+  color: var(--wms-text-body);
+}
+.el-menu-item:hover {
+  background: var(--wms-bg);
+  color: var(--wms-text);
+}
+.el-menu-item.is-active {
+  background: var(--wms-primary-light);
+  color: var(--wms-primary);
+  font-weight: 500;
+}
+.el-menu-item .el-icon {
+  color: var(--wms-text-secondary);
+}
+.el-menu-item.is-active .el-icon {
+  color: var(--wms-primary);
+}
+
+/* 分页 */
+.el-pagination {
+  font-size: 12px;
+  color: var(--wms-text-secondary);
+}
+
+/* 表单辅助文案 */
+.el-form-item__label {
+  color: var(--wms-text-body);
+  font-weight: 400;
+}
