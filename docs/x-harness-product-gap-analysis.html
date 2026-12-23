@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X-Harness 产品板块梳理与缺口分析</title>
+<style>
+  :root {
+    --ink: #1b1f24;
+    --ink-2: #4a525c;
+    --ink-3: #6e7681;
+    --line: #e4e7eb;
+    --line-strong: #d0d5da;
+    --bg: #fbfbfa;
+    --surface: #ffffff;
+    --brand: #1f5f8b;
+    --brand-soft: #eef4f9;
+    --p0: #a8322c;
+    --p0-soft: #fbf0ef;
+    --p1: #9a6612;
+    --p1-soft: #fdf6e8;
+    --p2: #4a6275;
+    --p2-soft: #f0f4f7;
+    --ok: #2c6e49;
+    --warn: #9a6612;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.78;
+    letter-spacing: 0.01em;
+  }
+  .page { max-width: 1060px; margin: 0 auto; padding: 56px 32px 96px; }
+  header.doc { border-bottom: 2px solid var(--ink); padding-bottom: 24px; margin-bottom: 40px; }
+  .kicker { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brand); font-weight: 600; }
+  h1 { font-size: 34px; line-height: 1.28; margin: 12px 0 8px; font-weight: 700; letter-spacing: -0.01em; }
+  .subtitle { font-size: 16px; color: var(--ink-2); margin: 0 0 22px; max-width: 760px; }
+  .meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+  .meta div { border-left: 2px solid var(--line-strong); padding-left: 12px; }
+  .meta dt { font-size: 11px; letter-spacing: 0.08em; color: var(--ink-3); margin: 0 0 3px; text-transform: uppercase; }
+  .meta dd { margin: 0; font-size: 13.5px; color: var(--ink); font-weight: 500; }
+
+  h2 { font-size: 23px; margin: 64px 0 6px; padding-top: 18px; border-top: 1px solid var(--line); font-weight: 700; letter-spacing: -0.005em; }
+  h2 .num { color: var(--brand); font-size: 15px; font-weight: 600; margin-right: 10px; vertical-align: 2px; letter-spacing: 0.05em; }
+  h3 { font-size: 17px; margin: 34px 0 8px; font-weight: 650; }
+  h4 { font-size: 15px; margin: 24px 0 6px; font-weight: 650; }
+  p { margin: 0 0 14px; }
+  .lead { font-size: 16.5px; color: var(--ink-2); }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 7px; }
+  code { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: #f2f3f4; padding: 1px 5px; border-radius: 3px; color: #2b3138; }
+  a { color: var(--brand); text-decoration: none; border-bottom: 1px solid #b9d0e2; }
+
+  .summary { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--brand); padding: 26px 28px; margin: 8px 0 10px; }
+  .summary h2 { border: 0; margin: 0 0 12px; padding: 0; font-size: 16px; letter-spacing: 0.02em; }
+  .summary ol { margin: 0; padding-left: 20px; }
+  .summary li { margin-bottom: 12px; color: var(--ink-2); }
+  .summary li strong { color: var(--ink); font-weight: 650; }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0 10px; font-size: 13.5px; background: var(--surface); }
+  th { text-align: left; font-weight: 600; font-size: 12px; letter-spacing: 0.04em; color: var(--ink-3); border-bottom: 1.5px solid var(--line-strong); padding: 10px 10px; background: #f7f8f9; white-space: nowrap; }
+  td { border-bottom: 1px solid var(--line); padding: 11px 10px; vertical-align: top; color: var(--ink-2); }
+  td:first-child { color: var(--ink); font-weight: 550; }
+  tbody tr:hover { background: #fcfcfb; }
+  .center { text-align: center; }
+  .mark { font-size: 15px; }
+  .mark.full { color: var(--ok); }
+  .mark.part { color: var(--warn); }
+  .mark.none { color: #b9bec5; }
+
+  .bar { height: 5px; background: #edeff1; border-radius: 3px; overflow: hidden; margin-top: 5px; min-width: 74px; }
+  .bar span { display: block; height: 100%; background: var(--brand); }
+  .bar.part span { background: #7fa6be; }
+
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 3px; vertical-align: 2px; }
+  .badge.p0 { background: var(--p0-soft); color: var(--p0); }
+  .badge.p1 { background: var(--p1-soft); color: var(--p1); }
+  .badge.p2 { background: var(--p2-soft); color: var(--p2); }
+  .badge.ok { background: #eef6f1; color: var(--ok); }
+
+  .gap { background: var(--surface); border: 1px solid var(--line); margin: 18px 0; }
+  .gap-head { display: flex; align-items: baseline; gap: 10px; padding: 15px 20px; border-bottom: 1px solid var(--line); background: #fafbfb; }
+  .gap-head .id { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--ink-3); letter-spacing: 0.04em; }
+  .gap-head .name { font-size: 15.5px; font-weight: 650; }
+  .gap-body { padding: 4px 20px 14px; }
+  .gap-row { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 11px 0; border-bottom: 1px dashed var(--line); }
+  .gap-row:last-child { border-bottom: 0; }
+  .gap-row dt { font-size: 12px; color: var(--ink-3); font-weight: 600; letter-spacing: 0.04em; padding-top: 2px; }
+  .gap-row dd { margin: 0; font-size: 13.8px; color: var(--ink-2); }
+  .gap-row dd b { color: var(--ink); font-weight: 600; }
+  .basis { background: #f8f9fa; border-left: 2px solid var(--line-strong); padding: 10px 14px; margin-top: 6px; font-size: 13.4px; color: var(--ink-2); }
+
+  .callout { background: var(--brand-soft); border: 1px solid #d5e4ef; padding: 18px 22px; margin: 22px 0; font-size: 14px; }
+  .callout.warn { background: #fdf8ee; border-color: #ecdcb9; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .label { display: block; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: var(--brand); margin-bottom: 6px; }
+  .callout.warn .label { color: var(--p1); }
+
+  .evidence { font-size: 12.8px; }
+  .evidence li { margin-bottom: 5px; color: var(--ink-2); }
+  .evidence code { background: none; padding: 0; color: var(--ink); }
+
+  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+
+  @media (max-width: 860px) {
+    .page { padding: 36px 20px 64px; }
+    h1 { font-size: 27px; }
+    .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    table { font-size: 12.5px; }
+    th, td { padding: 8px 7px; }
+    .gap-row { grid-template-columns: 1fr; gap: 2px; }
+  }
+  @media print {
+    body { background: #fff; font-size: 11pt; }
+    .page { max-width: none; padding: 0; }
+    h2 { page-break-after: avoid; }
+    .gap, .callout, table { page-break-inside: avoid; }
+    a { border: 0; color: var(--ink); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="doc">
+  <div class="kicker">产品分析 · 内部报告</div>
+  <h1>X-Harness 产品板块梳理与缺口分析</h1>
+  <p class="subtitle">对多人协作 AI 开发平台控制台的现有能力做一次实测盘点，指出距离「可交付的团队级平台」还差哪些板块，并给出补齐顺序。</p>
+  <dl class="meta">
+    <div><dt>分析对象</dt><dd>x_harness（Spring Boot + Vue 3）</dd></div>
+    <div><dt>代码基线</dt><dd>master / 2b636b4</dd></div>
+    <div><dt>勘察方式</dt><dd>源码、Schema、前端路由实测</dd></div>
+    <div><dt>报告日期</dt><dd>2026-12-23</dd></div>
+  </dl>
+</header>
+
+<div class="summary">
+  <h2>核心判断</h2>
+  <ol>
+    <li><strong>已经跑通的是一条「单人份」的 AI 任务执行链路。</strong>派单、worktree 隔离、多智能体接力、提交推送、中途提问、日志回放，这条路径上的数据模型、接口、页面、执行器四层都齐备，代码量也集中在这里（<code>TaskDispatcher</code> 646 行、<code>OrcaAgentExecutor</code> 787 行、<code>Tasks.vue</code> 1933 行）。</li>
+    <li><strong>协作只做到了「隔离」，没做到「汇合」。</strong>任务结束只把个人分支推到远端，不建合并请求、不做变更审阅、不设合并门禁；团队要看到 AI 产出，仍得回 GitLab 手工合并。这是当前最大的产品链路断点。</li>
+    <li><strong>平台宣称的两个差异点，一个尚未成型、一个尚未设防。</strong>记忆召回的目标代码（<code>RecallService</code>）不在仓库里，后端当前无法编译；执行侧没有沙箱、没有工具级审批，<code>execute</code> 工具可直接对业务库写数据。</li>
+    <li><strong>运营与治理层基本空白。</strong>用量只有事后报表没有预算，可观测性只有日志没有指标与告警，多租户字段留了但未启用。这些不影响单团队试用，决定了能不能铺开到多个团队。</li>
+  </ol>
+</div>
+
+<h2><span class="num">01</span>盘点范围与判定口径</h2>
+
+<p class="lead">分析基于本地已关联的 x_harness 仓库，未使用远程仓库插件：当前工具链中不存在 <code>trae-remote-official:gitlab</code>，可用插件只有产品文档与浏览器自动化两类，因此全部结论来自对源码、数据库脚本与前端路由的直接阅读。</p>
+
+<p>仓库规模可以支撑一次有依据的判断：后端 19 个 Controller 类、约 109 个方法级端点、26 张表、16 个迁移脚本（编号在 v15 处断档）；前端 14 个页面；测试 5 个类，全部是服务层与执行器的单元测试，没有集成测试、前端测试与 CI 配置。git 历史只有一条提交，工作分支与 master 内容一致。</p>
+
+<p>为了避免把「有接口」当成「有能力」，这里用一条四维口径判断每个板块的真实覆盖程度：数据模型是否落地、接口是否可用、前端是否有入口、执行链路是否真正被调用。四维齐备记为完整；有模型与接口但链路未接通、或关键实现缺失，记为部分覆盖。</p>
+
+<h2><span class="num">02</span>现有功能板块</h2>
+
+<p>十二个板块中，六个具备完整链路，六个只覆盖了一部分。下表按「能用」而不是「已写」来标记。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:19%">板块</th>
+      <th style="width:27%">实际具备的能力</th>
+      <th class="center" style="width:9%">数据模型</th>
+      <th class="center" style="width:8%">接口</th>
+      <th class="center" style="width:8%">页面</th>
+      <th class="center" style="width:9%">执行链路</th>
+      <th style="width:20%">覆盖度</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>身份与权限</td>
+      <td>JWT 登录、真实/虚拟员工统一建模、管理员与负责人两级特权、项目成员可见性过滤</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark part">◐</span></td>
+      <td><div class="bar part"><span style="width:70%"></span></div>部分覆盖</td>
+    </tr>
+    <tr>
+      <td>项目与需求契约</td>
+      <td>项目 CRUD、成员与角色、业务库配置与连通测试、契约版本化并注入提示词作为业务真值</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td><div class="bar"><span style="width:92%"></span></div>完整</td>
+    </tr>
+    <tr>
+      <td>会话与智能体团队</td>
+      <td>一人×一项目×一分支建会话、1..N 智能体按序接力、阶段产出串接、worktree 与分支绑定</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td><div class="bar"><span style="width:94%"></span></div>完整</td>
+    </tr>
+    <tr>
+      <td>任务派单与调度</td>
+      <td>五态状态机、2 秒轮询、原子抢占、会话内串行/跨会话并行、看门狗回收、重试与取消</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark part">◐</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td><div class="bar part"><span style="width:78%"></span></div>部分覆盖</td>
+    </tr>
+    <tr>
+      <td>执行器与运行时</td>
+      <td>Orca/CLI/HTTP/Stub 四种模式、stream-json 事件解析、循环控制（回合/工具/重复/停滞）、超时与取消</td>
+      <td class="center"><span class="mark part">◐</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark part">◐</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td><div class="bar part"><span style="width:72%"></span></div>部分覆盖</td>
+    </tr>
+    <tr>
+      <td>Git 工作区</td>
+      <td>私库 clone、每次执行前 fetch 与合并主干、未提交改动自动落 WIP、提交推送、领先/落后统计、定时清理</td>
+      <td class="center"><span class="mark part">◐</span></td>
+      <td class="center"><span class="mark part">◐</span></td>
+      <td class="center"><span class="mark part">◐</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td><div class="bar part"><span style="width:64%"></span></div>部分覆盖</td>
+    </tr>
+    <tr>
+      <td>MCP 工具桥接</td>
+      <td>8 个内置工具（交互 1、只读检索 4、业务库 3）、JSON-RPC 批量与异步、SSE 注入、按项目隔离、SQL 全量审计</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td><div class="bar"><span style="width:88%"></span></div>完整</td>
+    </tr>
+    <tr>
+      <td>记忆与经验召回</td>
+      <td>三层记忆（任务/项目/个人）、提案审核版本冲突归档审计、经验卡与实体别名表、关键词打分召回</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark none">○</span></td>
+      <td><div class="bar part"><span style="width:55%"></span></div>部分覆盖（不可编译）</td>
+    </tr>
+    <tr>
+      <td>技能库</td>
+      <td>技能 CRUD、Agent 绑定、SKILL.md 落盘到 Orca 目录、按任务语义筛出相关技能注入</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td><div class="bar"><span style="width:85%"></span></div>完整</td>
+    </tr>
+    <tr>
+      <td>模型与密钥、用量</td>
+      <td>模型注册与个人 Key、连通性与余额探测、按人×模型聚合的用量报表</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td><div class="bar"><span style="width:86%"></span></div>完整</td>
+    </tr>
+    <tr>
+      <td>对话与实时通道</td>
+      <td>SSE 日志/轨迹/状态三通道、中途提问卡片与超时放行、附件上传与图片预览、上下文用量面板</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td><div class="bar"><span style="width:90%"></span></div>完整</td>
+    </tr>
+    <tr>
+      <td>审计、通知与运维</td>
+      <td>任务日志持久化、SQL 审计表与页面、站内信与未读计数、执行器模式展示</td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark full">●</span></td>
+      <td class="center"><span class="mark part">◐</span></td>
+      <td class="center"><span class="mark part">◐</span></td>
+      <td><div class="bar part"><span style="width:58%"></span></div>部分覆盖</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>协作骨架：模型完整，权限偏粗</h3>
+<p>人员、项目、成员、会话、团队五张表的建模考虑得比较细：真实员工与虚拟员工统一存在 <code>person</code> 表里用 <code>kind</code> 区分，会话唯一维度是「一人×一项目×一分支」，同分支只能有一个活跃会话，历史上关闭过的同分支会话会被复活而不是重名失败。这些约束把 Git 冲突从架构层面消掉了，是这套设计最有价值的部分。</p>
+<p>权限则停在两档：<code>person.leader</code> 决定能否建项目，<code>harness.admin-usernames</code> 决定是否全量可见，<code>project_member.role</code> 字段虽然写入了 OWNER/DEVELOPER/VIEWER，但代码里没有任何地方读取它做判断。也就是说，一个被标成 VIEWER 的成员，仍然可以在该项目下建会话、发任务。人员管理页管理员专属、SQL 审计页管理员专属，其余页面全员可见。</p>
+
+<h3>执行链路：这条路径是产品的真实资产</h3>
+<p>派单器把「会话内串行」做成了硬约束：先原子抢占 <code>QUEUED→RUNNING</code>，再检查同会话是否已有运行中任务，最后按会话加锁提交到线程池。看门狗每分钟扫一次「RUNNING 但没有活跃执行线程」的任务并回收，防止线程异常静默丢失导致任务永久卡住。异常处理分层也做得比多数同类项目认真：业务异常走白话翻译，Error 级别单独兜底落终态，循环控制触顶时保留半成品输出并注明收敛原因，不误判为失败。</p>
+<p>执行前后的上下文准备同样成体系：clone 与 fetch 用发起人的 GitLab 身份，worktree 每次执行前先合并远端同名分支再合并主干，脏改动先落一次 WIP 提交避免阻塞合并，冲突则中止并提示线下处理。任务结束记 <code>headBefore</code> 与 <code>headAfter</code>，既用于统计本次沉淀了哪些文档，也用于「相同问题复用」时判断代码是否真的没变。</p>
+
+<h3>知识资产：模型最完整，召回最薄弱</h3>
+<p>记忆这块的数据设计超出了 MVP 水平：记忆主体、审计流水、任务临时记忆、运行配置、经验卡、实体别名六张表各司其职，提案→审核→版本→冲突标记→归档→删除的完整生命周期都有对应方法（<code>MemoryService</code> 15 个公开方法），连「召回次数」这种运营指标都采集了。经验卡还额外设计了强命中/弱线索两档阈值，配置项在 <code>application.yml</code> 里写得很完整。</p>
+<p>问题在于调用这些配置的 <code>RecallService</code> 并不在仓库中。真正落地的召回是 <code>MemoryService</code> 里的 MySQL <code>LIKE</code> 加词频打分：按关键词命中标题、正文、标签计分，取前 K 条。这和 README 里「词法+实体别名打分 → 工具下发 → 循环预算收敛」的三层链路描述存在明显落差，也解释了为什么 <code>McpServerService</code> 与 <code>TaskDispatcher</code> 都注入了一个不存在的服务。</p>
+
+<h3>运营支撑：够用，但只够一个人用</h3>
+<p>用量统计的取数口径想得很清楚：只统计成功且采集到用量的阶段，未采集的历史数据单独计数而不混进 0，归属按会话主人而不是 Key 归属。前端只有表格和近 7/30 天切换，没有趋势图——项目依赖里也没有图表库。</p>
+<p>审计只覆盖 MCP 的 SQL 执行，登录、权限变更、项目配置修改、密钥读写都没有留痕。通知只有站内信，靠前端 60 秒轮询未读数。可观测性方面，除了任务日志和 SSE，没有指标端点、没有告警、没有链路 ID，排障完全依赖人工翻执行日志。</p>
+
+<h2><span class="num">03</span>缺口清单</h2>
+
+<p>优先级按「不补会怎样」排序，而不是按实现难度：先解决「跑不起来」，再解决「跑起来但协作不成立」，然后是「跑起来有风险」，最后是「规模化才需要」。</p>
+
+<div class="callout">
+  <span class="label">判断口径</span>
+  <p>P0 阻断级：不补则平台无法交付或核心卖点不成立。P1 链路级：单项不补则团队协作、成本或安全出现明确漏洞。P2 规模化级：单团队可忍，多团队或多项目后必须补。同一优先级内按「影响面 × 不可绕过程度」排序。</p>
+</div>
+
+<h3>P0 阻断级</h3>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G1</span><span class="name">可构建可启动基线</span><span class="badge p0">P0</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>后端三个类引用了仓库中不存在的服务：<code>TaskDispatcher</code> 注入 <code>RecallService</code>，<code>McpServerService</code> 注入并调用 <code>RecallService.recall/buildPromptHint</code>，<code>TaskService</code> 与 <code>McpServerService</code> 调用 <code>ProjectMapService.resolveDocPath/build</code>。数据库初始化有 <code>schema.sql</code> 与 <code>migration-v*.sql</code> 两套并行的路径，迁移编号从 v14 直接跳到 v16，v15 缺失；<code>schema.sql</code> 里内置 MCP 地址仍是 <code>http://localhost:8080</code>，只有跑过 v14 的存量库才会被改成相对路径。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>两个缺失服务的实现与单元测试；单一可信的初始化路径（保留迁移脚本就补齐 v15，保留 schema.sql 就修正端口并声明它就是基线）；运行期配置外置——工作区、密钥库、Orca 路径、数据库口令、JWT secret 目前都写在 <code>application.yml</code> 或配置类默认值里。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>当前 <code>mvn package</code> 无法通过，新成员拿到仓库既不能启动也不能验证任何结论。一份不能在本地跑起来的产品，所有功能描述都只能停留在读码层面，评审、试用、对外演示都无从谈起。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 阻断一切后续工作，且修复范围收敛在两个服务类和一份初始化脚本，成本最低、收益最确定。</div>
+    </dl>
+  </div>
+</div>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G2</span><span class="name">记忆与经验召回的补全和质量治理</span><span class="badge p0">P0</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>六张记忆相关表与完整生命周期已就绪，任务结束后会自动沉淀项目记忆与经验卡。召回实现是 <code>MemoryService</code> 里的关键词 <code>LIKE</code> 加词频打分，同义词、中文业务名到表名的别名映射、强/弱两档分档逻辑都写在配置里但没有代码消费；冷门记忆的 <code>recall_count</code> 采集了却没有用于清理。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>缺失的召回服务本体；向量或混合检索（当前纯 MySQL，注释里也写明「待接入向量库后替换」）；召回效果评估——命中率、复用率、错误复用率；记忆去重与相似合并、按时间衰减、过期清理；一组「相同问题第二次执行应命中历史结论」的回归用例。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>记忆召回是平台对外讲的第一个差异点，也是省 token 的主要手段：<code>TaskDispatcher</code> 里「相同问题复用」直接跳过模型调用，靠的正是这套能力。半成品状态下，记忆会退化成管理台里一个需要人工审核的 CRUD 页面，用户感受不到它对任务质量的帮助。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 直接决定核心卖点是否成立；实现集中在一个服务类与少量测试，投入产出比在所有缺口中最高。</div>
+    </dl>
+  </div>
+</div>
+
+<h3>P1 链路级</h3>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G3</span><span class="name">变更评审与合并</span><span class="badge p1">P1</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>任务完成后只做一次 <code>git add -A → commit → push</code>，推到个人分支即结束，不创建合并请求、不合并主干。前端会话页的「合并状态」只弹一句提示：「还有提交未合入主干，请尽快在 GitLab 合并」。任务结果里记录了 <code>docs</code> 数量与起止 commit，但没有可浏览的变更内容。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>合并请求自动创建与描述生成（改动摘要、涉及文件、沉淀文档、测试结论）；平台内变更 diff 视图；评审人指派与评审状态回写；合并前检查（构建、测试、契约一致性）；分支保护与一键回滚。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>产品的定位是多人协作，而现在每个人都只在自己的分支上得到结果，团队既看不见也管不住。评审缺失意味着 AI 产出绕过人工判断直接进入合并队列，责任边界模糊。没有这一步，平台只是一个更好用的本地 Agent 客户端。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 业务链路唯一断点，修复后「协作」才从隔离升级为汇合；同时是后续合并门禁、发布集成的前置条件。</div>
+    </dl>
+  </div>
+</div>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G4</span><span class="name">执行安全与工具级审批</span><span class="badge p1">P1</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>Agent 以宿主进程直接拉起 Orca（<code>ProcessBuilder</code>），工作目录之外没有文件系统隔离与网络限制。平台内置 MCP 工具被整体写入 Orca 的权限放行列表，其中 <code>execute</code> 可对业务库执行任意写 SQL，<code>query</code> 可读全库。设计文档已把工具级审批列为 P2 展望，说明团队内部有共识但尚未动工。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>容器或沙箱隔离与每任务资源上限；路径白名单与高危命令拦截（删除、强推、外发网络请求）；写操作审批——可复用现成的 <code>ask_user</code> 问答设施与卡片 UI；SQL 风险分级（DDL、无 WHERE 的 UPDATE/DELETE 直接拒绝）与结果行数上限。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>一次误删目录或一条没有 WHERE 的写 SQL，影响面是中心机与业务库，不是单个任务失败。当前唯一的安全边界是提示词里的「禁止访问工作目录之外」，这属于约定，不是约束。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 风险与合规优先于效率；已有 <code>task_question</code> 表与 SSE 问答通道可复用，改造成本低于从零建审批模块。</div>
+    </dl>
+  </div>
+</div>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G5</span><span class="name">成本与配额治理</span><span class="badge p1">P1</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>成本数据已经齐备：每个执行阶段都记录输入/输出 token、费用、推理轮数，用量页可按人、按模型、按时间窗口聚合。但这些数据只用于事后查看，没有预算、没有限额、没有超额拦截，也没有任何告警。循环控制限制的是工具调用次数与回合数，不限制金额。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>项目与个人两级预算、超额拦截或降级策略；按任务归因的成本视图（多智能体接力一次任务会放大数倍消耗）；成本与用量告警；模型路由与故障降级（当前一个 Agent 绑一个模型，Key 失效即任务失败）。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>个人自备 Key 把平台侧账单风险转给了使用团队，但没有解决团队内部的成本失控：一个人可以通过多智能体接力把单任务成本放大到十倍而不自知。数据已有，补的是策略层，边际成本低。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 规模化后必然暴露，属经营风险；依赖 G1 的配置外置与 G3 的任务归因，排在协作链路之后。</div>
+    </dl>
+  </div>
+</div>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G6</span><span class="name">调度与容量治理</span><span class="badge p1">P1</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>派单是严格的 FIFO：按 id 升序取 <code>QUEUED</code>，会话内串行、跨会话并行，线程池是 <code>newCachedThreadPool</code>，没有全局并发上限。没有优先级、没有任务依赖、没有定时与批量，监控页只展示运行中与排队数量，不展示排队时长与位置。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>优先级与项目级配额；中心机并发上限（同时运行的 Orca 子进程数、并行 git 操作数）；任务依赖与批量提交；定时任务；排队可视化（预计等待、位置、可插队规则）与磁盘水位提示（每会话一个 worktree 会持续占用空间）。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>无上限并发会同时拉起多个 Orca 子进程并执行 git 操作，最先被压垮的是中心机；而业务侧真实存在的「下班后批量跑」需求，目前只能人工守着发。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 属可用性风险，但在单团队、低并发的现状下可暂时容忍，因此列 P1 而非 P0；一旦接入第二个团队就应提前做。</div>
+    </dl>
+  </div>
+</div>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G7</span><span class="name">可观测性与告警</span><span class="badge p1">P1</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>能看到的只有三类东西：任务执行日志（落库并可回放）、SQL 审计、执行器模式与开关状态。没有指标端点，没有告警通道，没有贯穿任务、阶段、工具调用的链路标识。审计范围只覆盖 MCP 的 SQL，登录、权限变更、项目配置、密钥读写都没有留痕，也没有日志保留与归档策略。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>核心指标（任务成功率、P95 时长、排队时长、token 与成本、MCP 调用量与失败率、误提问率）与看板；告警通道（任务连续失败、成本突增、执行器不可用）；任务级 traceId 串联日志与阶段；审计扩展到身份与配置变更；日志与审计的保留期与导出。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>现在发现问题靠用户反馈，定位问题靠人工翻日志。运营侧也无法回答最基本的问题：这周 AI 交付了多少任务、失败集中在哪个项目、省下的时间值不值这些 token。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 是建立信任与复盘能力的基础设施；依赖 G3、G5 产生的数据结构，排在其后。</div>
+    </dl>
+  </div>
+</div>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G8</span><span class="name">交付质量基线</span><span class="badge p1">P1</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>5 个测试类，全部是服务与执行器的单元测试；没有集成测试覆盖「派单→执行→提交」主链路，没有前端测试，没有 CI 配置，没有容器化与部署脚本。仓库根目录还留着 <code>thread-dump.txt</code> 与 <code>td2.txt</code> 两个约 40KB 的诊断文件。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>构建与测试流水线（后端编译、单测、前端类型检查）；关键链路集成测试（用 Stub 执行器跑通派单到提交）；数据库迁移版本管理工具；环境配置分层（dev/staging/prod）与部署清单；仓库清理与提交规范。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>一个引用不存在类的提交能进入 master，本身就是缺少门禁的直接证据。如果只补 G1 不建门禁，同样的退化会再次发生。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 与 G1 强耦合，是 G1 不反弹的前提；但可以分步做，先上编译与单测门禁，再补集成测试。</div>
+    </dl>
+  </div>
+</div>
+
+<h3>P2 规模化级</h3>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G9</span><span class="name">通知与协作触达</span><span class="badge p2">P2</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>只有站内信：任务完成/失败/取消、记忆审核会自动写一条通知，前端靠 60 秒轮询未读数，抽屉里可标记已读。离开页面就收不到任何提醒。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>IM 与邮件通道、按事件类型的订阅开关、@ 与转交、审批流（记忆审核、高风险操作）、通知聚合与免打扰时段。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>AI 任务动辄几十分钟，用户不可能守着页面。中途提问、任务失败这类需要人及时响应的事件，靠站内信等于没有通知。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 影响体验与响应时效，但可先靠用户习惯规避；且通道接入多为外部依赖，适合与 G10 一起做。</div>
+    </dl>
+  </div>
+</div>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G10</span><span class="name">对外接入面</span><span class="badge p2">P2</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>约 109 个端点只服务自家前端，没有 OpenAPI 文档，没有 Webhook 回调，没有 SDK，也没有 IM 机器人或 IDE 侧入口。外部系统要触发一次任务，只能模拟登录再调 REST。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>OpenAPI 契约与个人访问令牌管理、任务事件 Webhook（完成/失败/待确认）、服务端 SDK、IM 机器人下单与查询、IDE 插件入口。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>平台的价值随触发场景数量增长。只能在管理台里发任务，意味着它永远是一个独立工具，接不进需求系统、CI 与日常沟通流。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 属于增长与嵌入能力，需在核心链路稳定、鉴权模型收敛之后再开放，否则会把内部接口设计缺陷固化。</div>
+    </dl>
+  </div>
+</div>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G11</span><span class="name">知识资产运营</span><span class="badge p2">P2</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd>记忆、经验卡、技能都只有增删改查与人工审核。技能可以落盘注入，但没有版本、没有来源可信度、没有使用效果回流；记忆采集了召回次数，却没有据此做冷数据治理；所有资产都局限在单个项目内。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>资产质量评分与使用效果回流（召回后是否被采纳、采纳后任务是否一次通过）；跨项目共享与团队技能市场；冷数据淘汰与再审核机制；资产权限（谁能看、谁能用）。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>记忆和技能是有折旧的资产：错误结论被反复召回会持续放大损失，优质技能不能复用则是浪费。没有运营机制，资产库会随使用量增长而劣化。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 需要 G2 的召回评估数据作为输入，属于第二阶段之后的优化项，提前做会缺少判断依据。</div>
+    </dl>
+  </div>
+</div>
+
+<div class="gap">
+  <div class="gap-head">
+    <span class="id">G12</span><span class="name">多租户、合规与私有化交付</span><span class="badge p2">P2</span>
+  </div>
+  <div class="gap-body">
+    <dl>
+      <div class="gap-row">
+        <dt>现状</dt>
+        <dd><code>memory.tenant_id</code> 字段存在但固定为 1，全平台没有任何租户或组织层级；密钥以 Base64 编码后落本机文件（注释里写明「生产可替换为 Vault」）；没有数据保留期、没有脱敏策略、没有审计导出，也没有私有化部署物。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>缺什么</dt>
+        <dd>组织/租户隔离与配额；密钥托管（Vault 或云 KMS）；数据保留与删除策略（会话删除后记忆与审计如何处置）；敏感信息脱敏与审计导出；私有化部署镜像与升级方案。</dd>
+      </div>
+      <div class="gap-row">
+        <dt>为什么值得补</dt>
+        <dd>如果平台只在单团队内部使用，这些可以一直不做；一旦要交付给其他团队或客户，密钥管理、数据边界与合规审计会成为第一道门槛。</dd>
+      </div>
+      <div class="basis"><b>优先级依据</b> — 完全取决于是否对外交付。作为内部工具时优先级最低；一旦确定商业化，应整体前移到 P1 并单独立项。</div>
+    </dl>
+  </div>
+</div>
+
+<h2><span class="num">04</span>建议补齐顺序</h2>
+
+<p>顺序遵循一条原则：先让平台可信，再让协作成立，最后才谈规模。任何一步都以前一步的产出为输入，跳步会导致返工。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:14%">阶段</th>
+      <th style="width:22%">阶段目标</th>
+      <th style="width:26%">包含缺口</th>
+      <th style="width:38%">完成信号</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>第一阶段<br>可用与可信</td>
+      <td>仓库能被任何人拉起来跑通；记忆召回从「有表」变成「有效果」</td>
+      <td>G1 可构建基线<br>G8 门禁部分（编译 + 单测 + 类型检查）<br>G2 召回补全</td>
+      <td>干净环境按单一脚本初始化后可直接启动；任一提交都能通过构建与测试门禁；同一问题隔天再问，第二次命中历史经验并在执行日志里给出可核对依据，模型调用被跳过。</td>
+    </tr>
+    <tr>
+      <td>第二阶段<br>协作与风险</td>
+      <td>AI 产出进入团队评审视野；高危操作有人把关；成本可见可控</td>
+      <td>G3 评审与合并<br>G4 执行安全与审批<br>G5 成本配额</td>
+      <td>任务结束自动产生带摘要的合并请求并指派评审人；页面内能看完本次变更再决定合并；删除类命令与写 SQL 触发确认卡片；任一项目月度成本可查，超额被拦截而不是事后才发现。</td>
+    </tr>
+    <tr>
+      <td>第三阶段<br>规模与生态</td>
+      <td>平台能承载多团队、多项目并行，并接进现有研发流程</td>
+      <td>G6 调度容量<br>G7 可观测性与告警<br>G9 通知触达<br>G10 对外接入<br>G11 资产运营<br>G12 多租户合规</td>
+      <td>并发上限与排队时长可见且可调；任务成功率、时延、成本的看板与告警上线；外部系统可通过 Webhook 与令牌触发任务并接收结果；记忆与技能有质量分和共享范围。</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>如果资源只允许先做三件事，顺序是 G1、G2、G3。G1 让产品重新变成可验证的对象；G2 兑现最核心的技术承诺，直接决定任务质量与 token 成本；G3 把「多人协作」从口号变成可见的团队动作。这三项完成后，平台已经是一个能对内交付、能拿给其他团队试用的产品；G4 与 G5 则决定它能不能长期安全地跑在生产环境里。</p>
+
+<h2><span class="num">05</span>前置约束与风险</h2>
+
+<p>以下问题不单独计入缺口，但会直接影响上述工作的推进方式，需要在第一阶段一并处理。</p>
+
+<ul>
+  <li><b>凭据与路径硬编码</b>：<code>application.yml</code> 里数据库口令与 JWT secret 为明文，工作区、密钥库、附件目录是 <code>D:/</code> 开头的绝对路径，Orca 可执行文件写死到某个用户目录。这些配置一旦进入团队协作，必然出现「换台机器就跑不起来」，也不适合进入版本库。</li>
+  <li><b>数据库初始化双轨</b>：<code>schema.sql</code> 与十六个迁移脚本并存且内容有分叉，v15 断档。新人无法判断该执行哪一套，存量库与新建库的结构可能不一致。</li>
+  <li><b>端口与文档漂移</b>：README 写前端 5173，实际 <code>vite.config.ts</code> 是 1990；<code>HarnessProperties</code> 的 <code>public-base-url</code> 默认 8080，而服务端口是 1989，README 特别提醒「必须一致」。内置 MCP 地址由这个值拼接，错配会直接让工具链路失效。</li>
+  <li><b>测试覆盖集中在服务层</b>：派单器、执行器的进程控制、Git 工作区这三块最容易出问题的代码，测试最薄。G8 的集成测试应优先覆盖「派单→执行→提交」与「取消/超时/循环触顶」两类路径。</li>
+  <li><b>协作节奏尚未建立</b>：仓库只有一条提交记录，工作分支与 master 内容相同，没有分支规范与评审习惯。G3 落地前，建议先明确分支模型与合并责任，否则自动建 MR 只会把混乱放大。</li>
+</ul>
+
+<h2><span class="num">06</span>证据索引</h2>
+
+<ul class="evidence">
+  <li><code>backend/src/main/java/com/xharness/scheduler/TaskDispatcher.java</code>：派单轮询、会话串行、原子抢占、看门狗、终态收尾与通知（89 行注入缺失的 RecallService；102 行无上限线程池；611–645 行 finish）</li>
+  <li><code>backend/src/main/java/com/xharness/executor/OrcaAgentExecutor.java</code>：进程拉起与事件解析、循环控制、超时核算、MCP 注入与权限放行（100–119 行进程启动；307–347 行放行列表）</li>
+  <li><code>backend/src/main/java/com/xharness/service/GitWorkspaceService.java</code>：clone/fetch/worktree/合并/提交推送/合并状态/清理（189–215 行仅推送个人分支）</li>
+  <li><code>backend/src/main/java/com/xharness/service/TaskService.java</code>：提示词组装、契约与记忆注入、文档沉淀统计（36、247、271 行引用缺失的 ProjectMapService）</li>
+  <li><code>backend/src/main/java/com/xharness/service/MemoryService.java</code>：记忆生命周期与关键词召回（399–465 行召回实现；注释明确向量召回待接入）</li>
+  <li><code>backend/src/main/java/com/xharness/mcp/McpServerService.java</code>：8 个内置工具定义与分发、SQL 审计（16、45、175 行引用缺失的 RecallService）</li>
+  <li><code>backend/src/main/java/com/xharness/config/HarnessProperties.java</code> 与 <code>backend/src/main/resources/application.yml</code>：配置默认值、硬编码路径与明文凭据</li>
+  <li><code>backend/src/main/resources/db/schema.sql</code>：26 张表与内置数据（441 行内置 MCP 地址仍为 localhost:8080）</li>
+  <li><code>frontend/src/router/index.ts</code>、<code>frontend/src/layout/index.vue</code>：14 个页面与菜单权限</li>
+  <li><code>frontend/src/views/Sessions.vue</code>：合并状态仅提示线下合并（119–135 行）</li>
+  <li><code>docs/design/ask-user-mid-task-confirmation.md</code>：中途提问的设计与实施状态，第 7 章已把工具级审批列为后续工作</li>
+</ul>
+
+<footer>
+  <p>本报告基于仓库当前代码与文档实测，未包含运行时性能与真实任务成功率等需要环境验证的数据。插件可用性结论：当前工具链中不存在 gitlab 插件，分析基于本地已关联的 x_harness 仓库完成。</p>
+</footer>
+
+</div>
+</body>
+</html>
